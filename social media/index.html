@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pa Mwera | Login or Signup</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      margin: 0;
+      background: #fff;
+      color: #333;
+    }
+    header {
+      background-color: #c70000;
+      color: white;
+      text-align: center;
+      padding: 1rem 0;
+      font-size: 1.8rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+    }
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: calc(100vh - 80px);
+      background: linear-gradient(to bottom right, #fff, #ffe6e6);
+    }
+    .form-box {
+      background: white;
+      padding: 2rem;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      width: 350px;
+      text-align: center;
+    }
+    h2 {
+      color: #c70000;
+      margin-bottom: 1rem;
+    }
+    input {
+      width: 90%;
+      padding: 0.8rem;
+      margin: 0.5rem 0;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      outline: none;
+      font-size: 1rem;
+    }
+    button {
+      width: 95%;
+      padding: 0.8rem;
+      background-color: #c70000;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      margin-top: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #a80000;
+    }
+    p {
+      font-size: 0.9rem;
+    }
+    a {
+      color: #c70000;
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hidden {
+      display: none;
+    }
+    #message {
+      margin-top: 1rem;
+      font-weight: 600;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+
+  <header>🔥 Pa Mwera</header>
+
+  <div class="container">
+    <div class="form-box" id="loginForm">
+      <h2>Login</h2>
+      <input type="email" id="loginEmail" placeholder="Email" />
+      <input type="password" id="loginPassword" placeholder="Password" />
+      <button id="loginBtn">Login</button>
+      <p><a id="showForgot">Forgot Password?</a></p>
+      <p>Don't have an account? <a id="showSignup">Sign up</a></p>
+      <p id="loginMessage"></p>
+    </div>
+
+    <div class="form-box hidden" id="signupForm">
+      <h2>Create Account</h2>
+      <input type="email" id="signupEmail" placeholder="Email" />
+      <input type="password" id="signupPassword" placeholder="Password" />
+      <button id="signupBtn">Sign Up</button>
+      <p>Already have an account? <a id="showLogin">Login</a></p>
+      <p id="signupMessage"></p>
+    </div>
+
+    <div class="form-box hidden" id="forgotForm">
+      <h2>Reset Password</h2>
+      <input type="email" id="forgotEmail" placeholder="Enter your email" />
+      <button id="forgotBtn">Send Reset Email</button>
+      <p><a id="backToLogin">Back to Login</a></p>
+      <p id="forgotMessage"></p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendPasswordResetEmail,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC92g51j4qHlLgvf1GBHJfR58BlJ5rg7JQ",
+      authDomain: "pa-mwera-social.firebaseapp.com",
+      projectId: "pa-mwera-social",
+      storageBucket: "pa-mwera-social.appspot.com",
+      messagingSenderId: "255473977095",
+      appId: "1:255473977095:web:f00d408a2f9693040027a2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // DOM elements
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+    const forgotForm = document.getElementById("forgotForm");
+
+    const showSignup = document.getElementById("showSignup");
+    const showLogin = document.getElementById("showLogin");
+    const showForgot = document.getElementById("showForgot");
+    const backToLogin = document.getElementById("backToLogin");
+
+    const loginBtn = document.getElementById("loginBtn");
+    const signupBtn = document.getElementById("signupBtn");
+    const forgotBtn = document.getElementById("forgotBtn");
+
+    const loginMessage = document.getElementById("loginMessage");
+    const signupMessage = document.getElementById("signupMessage");
+    const forgotMessage = document.getElementById("forgotMessage");
+
+    // Show/hide forms helpers
+    function showForm(formToShow) {
+      [loginForm, signupForm, forgotForm].forEach(f => {
+        if (f === formToShow) f.classList.remove("hidden");
+        else f.classList.add("hidden");
+      });
+      clearMessages();
+    }
+    function clearMessages() {
+      loginMessage.textContent = "";
+      signupMessage.textContent = "";
+      forgotMessage.textContent = "";
+    }
+
+    // Toggle forms
+    showSignup.addEventListener("click", () => showForm(signupForm));
+    showLogin.addEventListener("click", () => showForm(loginForm));
+    showForgot.addEventListener("click", () => showForm(forgotForm));
+    backToLogin.addEventListener("click", () => showForm(loginForm));
+
+    // Signup
+    signupBtn.addEventListener("click", async () => {
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value.trim();
+      signupMessage.style.color = "red";
+
+      if (!email || !password) {
+        signupMessage.textContent = "Please fill in all fields.";
+        return;
+      }
+      if (password.length < 6) {
+        signupMessage.textContent = "Password must be at least 6 characters.";
+        return;
+      }
+
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        signupMessage.style.color = "green";
+        signupMessage.textContent = "Account created! You can now log in.";
+      } catch (error) {
+        signupMessage.textContent = error.message;
+      }
+    });
+
+    // Login
+    loginBtn.addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value.trim();
+      loginMessage.style.color = "red";
+
+      if (!email || !password) {
+        loginMessage.textContent = "Please fill in all fields.";
+        return;
+      }
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        loginMessage.style.color = "green";
+        loginMessage.textContent = "Logged in successfully!";
+      } catch (error) {
+        loginMessage.textContent = error.message;
+      }
+    });
+
+    // Forgot password
+    forgotBtn.addEventListener("click", async () => {
+      const email = document.getElementById("forgotEmail").value.trim();
+      forgotMessage.style.color = "red";
+
+      if (!email) {
+        forgotMessage.textContent = "Please enter your email.";
+        return;
+      }
+
+      try {
+        await sendPasswordResetEmail(auth, email);
+        forgotMessage.style.color = "green";
+        forgotMessage.textContent = "Password reset email sent! Check your inbox.";
+      } catch (error) {
+        forgotMessage.textContent = error.message;
+      }
+    });
+
+    // Optional: Listen for auth state changes
+    onAuthStateChanged(auth, user => {
+      if (user) {
+        alert(`Welcome, ${user.email}! You are logged in.`);
+        // Redirect or show main app UI here
+      }
+    });
+  </script>
+
+</body>
+</html>
